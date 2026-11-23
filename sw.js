@@ -1,5 +1,5 @@
 // ===== Service Worker: עבודה בלי אינטרנט + תזכורות =====
-const CACHE = 'korim-v1';
+const CACHE = 'korim-v2';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/content.js', 'js/store.js',
   'js/fx.js', 'js/games.js', 'js/teacher.js', 'js/app.js', 'manifest.webmanifest',
@@ -63,7 +63,7 @@ async function remind() {
   s.lastRemind = dayKey();
   await saveState(s);
   const msg = MSGS[Math.floor(Math.random() * MSGS.length)](s.name, s.streak);
-  await self.registration.showNotification('קוראים עם מנוחי', {
+  await self.registration.showNotification('קוראים ונהנים', {
     body: msg, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', dir: 'rtl', lang: 'he', tag: 'daily', renotify: true,
   });
 }
@@ -77,7 +77,7 @@ self.addEventListener('periodicsync', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (er) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'קוראים עם מנוחי', {
+  e.waitUntil(self.registration.showNotification(d.title || 'קוראים ונהנים', {
     body: d.body || 'בוא/י לשחק היום! 🦉', icon: 'icons/icon-192.png', dir: 'rtl', lang: 'he',
   }));
 });
