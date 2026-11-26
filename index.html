@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כּוֹכְבֵי הַכִּתָּה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#7b5cff; --bg2:#ff6fb5; --bg3:#ffb347;
+  --card:#ffffff; --ink:#2b2350; --muted:#7a7399; --line:#ece8ff;
+  --good:#22c55e; --bad:#ef4444; --accent:#7b5cff; --gold:#ffc83d;
+  --radius:24px; --shadow:0 10px 30px rgba(43,35,80,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%) fixed;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+input,textarea{font-family:inherit;color:inherit}
+
+/* floating background shapes */
+.bubbles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bubbles span{position:absolute;border-radius:50%;background:rgba(255,255,255,.13);animation:float 18s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-40px)}}
+
+/* header */
+header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:14px 24px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  box-shadow:0 4px 20px rgba(43,35,80,.12);
+}
+.logo{display:flex;align-items:center;gap:12px;margin-inline-end:auto}
+.logo .star{font-size:42px;animation:spin 6s linear infinite;display:inline-block}
+@keyframes spin{0%,80%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.logo h1{margin:0;font-size:30px;font-weight:900;line-height:1.5;
+  background:linear-gradient(90deg,#7b5cff,#ff4f9a,#ff9a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .classname{font-size:17px;color:var(--muted);font-weight:600;line-height:1.6}
+.total-pill{
+  display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;
+  background:linear-gradient(90deg,#ffe27a,#ffc83d);font-weight:900;font-size:20px;
+  box-shadow:0 4px 0 #e3a500;line-height:1.6
+}
+.hbtn{
+  display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:16px;
+  background:#f3f0ff;font-weight:800;font-size:17px;line-height:1.6;
+  box-shadow:0 4px 0 #d9d1ff;transition:transform .1s
+}
+.hbtn:hover{transform:translateY(-2px)}
+.hbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d9d1ff}
+.hbtn.primary{background:linear-gradient(90deg,#7b5cff,#a46bff);color:#fff;box-shadow:0 4px 0 #5536d6}
+.hbtn.pink{background:linear-gradient(90deg,#ff5fa2,#ff8a7a);color:#fff;box-shadow:0 4px 0 #d63c7d}
+.hbtn.on{background:#2b2350;color:#fff;box-shadow:0 4px 0 #000}
+.hbtn .ic{font-size:20px}
+
+main{position:relative;z-index:1;padding:26px 24px 120px;max-width:1700px;margin:0 auto}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.toolbar .lbl{color:#fff;font-weight:800;font-size:18px;text-shadow:0 2px 6px rgba(0,0,0,.2);line-height:1.6}
+.chip{padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.35);color:#fff;font-weight:800;font-size:16px;line-height:1.6}
+.chip.active{background:#fff;color:var(--accent)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px}
+.card{
+  position:relative;background:var(--card);border-radius:var(--radius);
+  padding:20px 12px 16px;text-align:center;box-shadow:var(--shadow);
+  transition:transform .15s, box-shadow .15s;user-select:none;
+}
+.card:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 18px 40px rgba(43,35,80,.25)}
+.card.selected{outline:6px solid #ffc83d;transform:scale(1.03)}
+.card.selected::after{content:"✓";position:absolute;top:10px;left:12px;width:34px;height:34px;border-radius:50%;
+  background:#ffc83d;color:#2b2350;font-weight:900;font-size:20px;display:grid;place-items:center}
+.avatar{
+  width:104px;height:104px;margin:0 auto 10px;border-radius:50%;
+  display:grid;place-items:center;font-size:60px;
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.12), 0 6px 14px rgba(0,0,0,.12);
+}
+.card .name{font-size:22px;font-weight:800;line-height:1.6;word-break:break-word}
+.badge{
+  position:absolute;top:10px;right:10px;min-width:46px;height:46px;padding:0 8px;border-radius:999px;
+  display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;
+  background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 4px 0 #11823c;
+}
+.badge.zero{background:#cfc8ea;box-shadow:0 4px 0 #b2a9d6}
+.badge.neg{background:linear-gradient(135deg,#ff6b6b,#e33b3b);box-shadow:0 4px 0 #b52525}
+.card.bump{animation:bump .6s}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.15) rotate(3deg)}60%{transform:scale(.95)}100%{transform:scale(1)}}
+.add-card{
+  background:rgba(255,255,255,.25);border:4px dashed rgba(255,255,255,.8);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;box-shadow:none
+}
+.add-card .plus{font-size:64px;line-height:1}
+.add-card .name{font-size:20px}
+
+.empty{background:rgba(255,255,255,.9);border-radius:var(--radius);padding:40px;text-align:center;font-size:22px;line-height:1.8}
+
+/* floating +N */
+.floater{position:fixed;z-index:80;pointer-events:none;font-weight:900;font-size:44px;color:#fff;
+  text-shadow:0 3px 0 #16a34a,0 6px 16px rgba(0,0,0,.3);animation:up 1.4s ease-out forwards}
+.floater.minus{text-shadow:0 3px 0 #b52525,0 6px 16px rgba(0,0,0,.3)}
+@keyframes up{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-20px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-140px) scale(1)}}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(30,20,70,.55);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{
+  background:#fff;border-radius:32px;width:min(980px,100%);max-height:calc(100vh - 40px);overflow:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .25s cubic-bezier(.2,1.4,.5,1)
+}
+.modal.small{width:min(560px,100%)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.mhead{display:flex;align-items:center;gap:18px;padding:22px 26px;border-bottom:3px solid var(--line);position:sticky;top:0;background:#fff;z-index:2;border-radius:32px 32px 0 0}
+.mhead .avatar{width:84px;height:84px;font-size:48px;margin:0}
+.mhead h2{margin:0;font-size:32px;font-weight:900;line-height:1.5}
+.mhead .sub{color:var(--muted);font-weight:600;font-size:18px;line-height:1.6}
+.x{margin-inline-start:auto;width:52px;height:52px;border-radius:50%;background:#f3f0ff;font-size:26px;font-weight:900;flex:none}
+.x:hover{background:#ffe0ec}
+.mbody{padding:22px 26px 28px}
+
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.seg{display:flex;background:#f3f0ff;border-radius:18px;padding:5px}
+.seg button{padding:10px 20px;border-radius:14px;font-weight:800;font-size:18px;background:transparent;line-height:1.6}
+.seg button.active.add{background:var(--good);color:#fff}
+.seg button.active.rem{background:var(--bad);color:#fff}
+.amount{display:flex;align-items:center;gap:10px;background:#fff7d6;border-radius:20px;padding:6px 10px;border:3px solid #ffe27a}
+.amount .lbl{font-weight:800;font-size:18px;padding-inline:6px;line-height:1.6}
+.step{width:48px;height:48px;border-radius:14px;background:#ffc83d;font-size:28px;font-weight:900;box-shadow:0 3px 0 #e3a500;line-height:1}
+.amount input{width:84px;height:48px;border-radius:14px;border:3px solid #ffe27a;text-align:center;font-size:28px;font-weight:900;background:#fff}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{min-width:52px;height:48px;border-radius:14px;background:#f3f0ff;font-weight:900;font-size:20px;box-shadow:0 3px 0 #d9d1ff}
+.quick button.active{background:var(--accent);color:#fff;box-shadow:0 3px 0 #5536d6}
+
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.cat{
+  position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:22px;
+  background:var(--c);color:#fff;text-align:right;font-weight:800;font-size:21px;line-height:1.6;
+  box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .1s
+}
+.cat:hover{transform:translateY(-3px)}
+.cat:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.cat .icon{width:62px;height:62px;flex:none;border-radius:18px;background:rgba(255,255,255,.95);display:grid;place-items:center;font-size:38px}
+.cat .icon svg{width:46px;height:46px}
+.cat .count{margin-inline-start:auto;background:rgba(255,255,255,.3);border-radius:999px;padding:2px 12px;font-size:18px;flex:none}
+.cats.removing .cat{filter:saturate(.55)}
+
+h3{font-size:22px;margin:26px 0 12px;font-weight:900;line-height:1.6}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist li{display:flex;align-items:center;gap:12px;background:#f8f6ff;border-radius:16px;padding:8px 14px;font-size:17px;line-height:1.6}
+.hist .mini{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:#fff}
+.hist .mini svg{width:28px;height:28px}
+.hist .d{margin-inline-start:auto;font-weight:900}
+.hist .d.p{color:var(--good)} .hist .d.m{color:var(--bad)}
+.hist .t{color:var(--muted);font-size:15px}
+.muted{color:var(--muted)}
+
+.mfoot{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap;margin-top:22px}
+
+/* splash */
+.splash{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;pointer-events:none}
+.splash.show{display:flex}
+.splash .box{background:#fff;border-radius:40px;padding:36px 60px;text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.4);
+  animation:splash 1.9s cubic-bezier(.2,1.4,.5,1) forwards;border:8px solid var(--gold)}
+.splash .box.minus{border-color:#ffb0b0}
+@keyframes splash{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.05);opacity:1}25%{transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+.splash .avatar{width:130px;height:130px;font-size:78px}
+.splash .big{font-size:76px;font-weight:900;line-height:1.3;color:var(--good)}
+.splash .box.minus .big{color:var(--bad)}
+.floater,.splash .big,.hist .d,.badge{direction:ltr;unicode-bidi:isolate}
+.splash .msg{font-size:32px;font-weight:900;line-height:1.6}
+.splash .cn{font-size:22px;color:var(--muted);font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center;line-height:1.6}
+.splash .cn svg{width:34px;height:34px}
+
+/* confetti */
+.confetti{position:fixed;top:-20px;z-index:95;width:12px;height:18px;border-radius:3px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* leaderboard */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:10px 0 26px}
+.pod{text-align:center;width:180px}
+.pod .avatar{width:96px;height:96px;font-size:54px}
+.pod .pname{font-weight:900;font-size:20px;line-height:1.6}
+.pod .block{border-radius:20px 20px 0 0;color:#fff;font-weight:900;font-size:40px;display:grid;place-items:center;margin-top:8px;line-height:1.3}
+.pod.p1 .block{height:170px;background:linear-gradient(#ffd54a,#f5a700)}
+.pod.p2 .block{height:125px;background:linear-gradient(#cfd8e6,#93a3bd)}
+.pod.p3 .block{height:95px;background:linear-gradient(#ffb27a,#d9783a)}
+.pod .pts{font-size:18px;font-weight:800;color:var(--muted)}
+.crown{font-size:40px;display:block;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.lb{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.lb li{display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:18px;background:#f8f6ff;font-size:20px;font-weight:800;line-height:1.6}
+.lb .rk{width:40px;text-align:center;color:var(--muted)}
+.lb .avatar{width:50px;height:50px;font-size:28px;margin:0}
+.lb .bar{flex:1;height:18px;background:#ece8ff;border-radius:999px;overflow:hidden;min-width:60px}
+.lb .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7b5cff,#ff5fa2)}
+.lb .sc{min-width:56px;text-align:center}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.filters button{padding:8px 14px;border-radius:999px;background:#f3f0ff;font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px;line-height:1.6}
+.filters button svg{width:24px;height:24px}
+.filters button.active{background:var(--accent);color:#fff}
+
+/* forms */
+label.f{display:block;font-weight:800;font-size:18px;margin:14px 0 6px;line-height:1.6}
+.inp{width:100%;padding:12px 16px;border-radius:16px;border:3px solid var(--line);font-size:20px;background:#fff}
+.inp:focus{outline:none;border-color:var(--accent)}
+textarea.inp{min-height:140px;resize:vertical;line-height:1.6}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{width:56px;height:56px;border-radius:16px;background:#f3f0ff;font-size:32px}
+.pick button.active{outline:4px solid var(--accent);background:#fff}
+.pick.colors button{border-radius:50%;width:46px;height:46px}
+.btn{padding:12px 22px;border-radius:16px;font-weight:900;font-size:18px;background:#f3f0ff;box-shadow:0 4px 0 #d9d1ff;line-height:1.6}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 4px 0 #5536d6}
+.btn.danger{background:#ffe3e3;color:#c62828;box-shadow:0 4px 0 #ffb9b9}
+.btn.good{background:var(--good);color:#fff;box-shadow:0 4px 0 #15803d}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.section{background:#f8f6ff;border-radius:22px;padding:18px 20px;margin-bottom:18px}
+.section h3{margin-top:0}
+.catrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.catrow .ce{width:70px;text-align:center;font-size:26px;padding:8px}
+.catrow .icon-prev{width:56px;height:56px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:30px;flex:none}
+.catrow .icon-prev svg{width:40px;height:40px}
+.catrow .cc{width:56px;height:56px;padding:0;border:3px solid var(--line);border-radius:14px;background:#fff;flex:none}
+.del{width:48px;height:48px;border-radius:14px;background:#ffe3e3;font-size:22px;flex:none}
+
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(140%);z-index:99;
+  background:#2b2350;color:#fff;border-radius:20px;padding:12px 14px 12px 22px;display:flex;align-items:center;gap:14px;
+  font-size:18px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .3s;line-height:1.6;max-width:calc(100% - 32px)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast button{background:#ffc83d;color:#2b2350;border-radius:14px;padding:8px 16px;font-weight:900;font-size:17px}
+
+/* selection bar */
+.selbar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:30;display:none;gap:12px;align-items:center;
+  background:#fff;border-radius:24px;padding:12px 16px;box-shadow:0 14px 40px rgba(0,0,0,.3);font-size:20px;font-weight:800;line-height:1.6;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 32px)}
+.selbar.show{display:flex}
+
+/* random */
+.rand .avatar{width:180px;height:180px;font-size:110px;margin:10px auto}
+.rand .rname{font-size:48px;font-weight:900;text-align:center;line-height:1.5}
+.rand.rolling .avatar{animation:shake .15s infinite}
+@keyframes shake{50%{transform:rotate(8deg) scale(1.05)}}
+
+@media (max-width:700px){
+  header{padding:10px 16px}
+  .logo h1{font-size:24px}
+  main{padding:18px 16px 120px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+  .avatar{width:80px;height:80px;font-size:46px}
+  .hbtn .t{display:none}
+  .pod{width:30%}
+  .mhead,.mbody{padding-inline:16px}
+  .cats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles"></div>
+
+<header>
+  <div class="logo">
+    <span class="star">⭐</span>
+    <div>
+      <h1>כּוֹכְבֵי הַכִּתָּה</h1>
+      <div class="classname" id="classNameLbl"></div>
+    </div>
+  </div>
+  <div class="total-pill" title="סַךְ הַכֹּל נְקֻדּוֹת לַכִּתָּה">🏅 <span id="classTotal">0</span></div>
+  <button class="hbtn pink" id="btnWhole"><span class="ic">🎉</span><span class="t">כָּל הַכִּתָּה</span></button>
+  <button class="hbtn" id="btnSelect"><span class="ic">☑️</span><span class="t">בְּחִירַת כַּמָּה</span></button>
+  <button class="hbtn" id="btnRandom"><span class="ic">🎲</span><span class="t">תַּלְמִיד אַקְרָאִי</span></button>
+  <button class="hbtn primary" id="btnBoard"><span class="ic">🏆</span><span class="t">טַבְלַת הַמּוֹבִילִים</span></button>
+  <button class="hbtn" id="btnUndo" title="בִּטּוּל הַפְּעֻלָּה הָאַחֲרוֹנָה"><span class="ic">↩️</span><span class="t">בִּטּוּל</span></button>
+  <button class="hbtn" id="btnFull" title="מָסָךְ מָלֵא"><span class="ic">⛶</span></button>
+  <button class="hbtn" id="btnSettings" title="הַגְדָּרוֹת"><span class="ic">⚙️</span></button>
+</header>
+
+<main>
+  <div class="toolbar">
+    <span class="lbl">מִיּוּן:</span>
+    <button class="chip" data-sort="name">לְפִי שֵׁם</button>
+    <button class="chip" data-sort="points">לְפִי נְקֻדּוֹת</button>
+    <button class="chip" data-sort="order">לְפִי סֵדֶר</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="selbar" id="selbar">
+  <span>נִבְחֲרוּ: <b id="selCount">0</b></span>
+  <button class="btn" id="selAll">בְּחִירַת כֻּלָּם</button>
+  <button class="btn primary" id="selGive">⭐ נְתִינַת נְקֻדּוֹת</button>
+  <button class="btn danger" id="selCancel">סִיּוּם</button>
+</div>
+
+<!-- points modal -->
+<div class="overlay" id="ovPoints"><div class="modal" id="mPoints"></div></div>
+<!-- student edit -->
+<div class="overlay" id="ovEdit"><div class="modal small" id="mEdit"></div></div>
+<!-- leaderboard -->
+<div class="overlay" id="ovBoard"><div class="modal" id="mBoard"></div></div>
+<!-- settings -->
+<div class="overlay" id="ovSettings"><div class="modal" id="mSettings"></div></div>
+<!-- random -->
+<div class="overlay" id="ovRandom"><div class="modal small" id="mRandom"></div></div>
+<!-- confirm -->
+<div class="overlay" id="ovConfirm"><div class="modal small" id="mConfirm"></div></div>
+
+<div class="splash" id="splash"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">↩️ בַּטֵּל</button></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+/* ---------- icons ---------- */
+const SVG = {
+  kippah:`<svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M6 44 C6 20 18 12 32 12 C46 12 58 20 58 44 Z" fill="#2f5bd3"/>
+    <path d="M6 44 C6 20 18 12 32 12 C46 12 58 20 58 44 Z" fill="none" stroke="#1c3c99" stroke-width="2.5"/>
+    <path d="M9 36 l5 -5 l5 5 l5 -5 l5 5 l5 -5 l5 5 l5 -5 l5 5 l5 -5 l5 5" fill="none" stroke="#ffd54a" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="44" rx="27" ry="5" fill="#1c3c99"/>
+    <circle cx="32" cy="22" r="3" fill="#ffd54a"/>
+  </svg>`,
+  tzitzit:`<svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M14 6 H25 Q32 16 39 6 H50 V42 H14 Z" fill="#fff" stroke="#3b4a6b" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="14" y="30" width="36" height="3.5" fill="#2f5bd3"/>
+    <rect x="14" y="35.5" width="36" height="2.5" fill="#2f5bd3"/>
+    <g stroke="#3b4a6b" stroke-width="2.4" stroke-linecap="round">
+      <path d="M15 42 L12 60"/><path d="M16.5 42 L16 61"/><path d="M18 42 L20 60"/>
+      <path d="M49 42 L52 60"/><path d="M47.5 42 L48 61"/><path d="M46 42 L44 60"/>
+    </g>
+    <circle cx="16.5" cy="44" r="2.6" fill="#3b4a6b"/><circle cx="47.5" cy="44" r="2.6" fill="#3b4a6b"/>
+  </svg>`
+};
+const icon = ic => (ic||'').startsWith('svg:') ? (SVG[ic.slice(4)]||'⭐') : `<span>${esc(ic||'⭐')}</span>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const AVATARS = ['🦁','🐯','🐻','🐼','🦊','🐸','🐵','🐨','🐰','🦄','🐧','🦉','🐢','🐬','🦒','🐘','🐙','🦋','🐝','🐞','🐳','🦓','🐮','🐷','🐶','🐱','🦔','🦜','🐿️','🦖','🚀','⚽'];
+const COLORS = ['#ffd6e7','#ffe5b4','#fff3b0','#d4f8d4','#c9f1ff','#d9d4ff','#ffd8cc','#e2f0cb','#f6d6ff','#cde7ff','#ffe0a3','#bdf3e5'];
+const CAT_COLORS = ['#22c55e','#3b82f6','#f59e0b','#2f5bd3','#06b6d4','#8b5cf6','#ec4899','#ef4444','#14b8a6','#f97316'];
+
+const DEFAULT_CATS = [
+  {id:'part', name:'הִשְׁתַּתְּפוּת פְּעִילָה בַּשִּׁעוּר', icon:'🙋', color:'#22c55e'},
+  {id:'friends', name:'יַחַס יָפֶה לַחֲבֵרִים', icon:'🤝', color:'#ec4899'},
+  {id:'excel', name:'הִצְטַיְּנוּת', icon:'🏆', color:'#f59e0b'},
+  {id:'kippah', name:'הֲבָאַת כִּפָּה', icon:'svg:kippah', color:'#3b82f6'},
+  {id:'tzitzit', name:'הֲבָאַת צִיצִית', icon:'svg:tzitzit', color:'#06b6d4'},
+  {id:'prayer', name:'תְּפִלָּה בְּכַוָּנָה', icon:'📖', color:'#8b5cf6'},
+];
+const DEFAULT_NAMES = ['אַבְרָהָם','יִצְחָק','יַעֲקֹב','מֹשֶׁה','אַהֲרֹן','דָּוִד','שְׁלֹמֹה','יוֹסֵף','שְׁמוּאֵל','אֵלִיָּהוּ','בִּנְיָמִין','יְהוּדָה'];
+
+/* ---------- state ---------- */
+const KEY = 'class-stars-v1';
+const uid = () => Math.random().toString(36).slice(2,10);
+function freshState(){
+  return {
+    className:'הַכִּתָּה שֶׁלָּנוּ',
+    categories: DEFAULT_CATS.map(c=>({...c})),
+    students: DEFAULT_NAMES.map((n,i)=>({id:uid(), name:n, avatar:AVATARS[i%AVATARS.length], color:COLORS[i%COLORS.length], points:{}})),
+    history:[], sound:true, sort:'order'
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) } catch(e){ S = null }
+if(!S || !Array.isArray(S.students)) S = freshState();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
+
+const total = st => Object.values(st.points||{}).reduce((a,b)=>a+b,0);
+const catById = id => S.categories.find(c=>c.id===id) || {name:'—', icon:'⭐', color:'#999'};
+const stById = id => S.students.find(s=>s.id===id);
+const $ = id => document.getElementById(id);
+const pts = n => Math.abs(n)===1 ? 'נְקֻדָּה' : 'נְקֻדּוֹת';
+
+/* ---------- bubbles ---------- */
+(()=>{ const b=$('bubbles'); for(let i=0;i<14;i++){ const s=document.createElement('span'); const z=40+Math.random()*160;
+  s.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*18}s;animation-duration:${12+Math.random()*12}s`; b.appendChild(s);} })();
+
+/* ---------- sound ---------- */
+let AC;
+function tone(freqs, dur=.12, type='triangle'){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+i*dur;
+      o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur*2.2);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur*2.4);
+    });
+  }catch(e){}
+}
+const sndGood = ()=>tone([523,659,784,1047],.1);
+const sndBad = ()=>tone([392,311],.18,'sine');
+const sndTick = ()=>tone([880],.03,'square');
+
+/* ---------- render grid ---------- */
+let selectMode=false, selected=new Set();
+function sortedStudents(){
+  const a=[...S.students];
+  if(S.sort==='name') a.sort((x,y)=>x.name.localeCompare(y.name,'he'));
+  if(S.sort==='points') a.sort((x,y)=>total(y)-total(x));
+  return a;
+}
+function render(){
+  $('classNameLbl').textContent = S.className;
+  $('classTotal').textContent = S.students.reduce((a,s)=>a+total(s),0);
+  document.querySelectorAll('[data-sort]').forEach(b=>b.classList.toggle('active', b.dataset.sort===S.sort));
+  $('btnSelect').classList.toggle('on', selectMode);
+  const g=$('grid'); g.innerHTML='';
+  sortedStudents().forEach(st=>{
+    const t=total(st), d=document.createElement('button');
+    d.className='card'+(selected.has(st.id)?' selected':''); d.dataset.id=st.id;
+    d.innerHTML=`<div class="badge ${t===0?'zero':t<0?'neg':''}">${t}</div>
+      <div class="avatar" style="background:${st.color}">${esc(st.avatar)}</div>
+      <div class="name">${esc(st.name)}</div>`;
+    d.onclick=()=>{ if(selectMode){ selected.has(st.id)?selected.delete(st.id):selected.add(st.id); sndTick(); render(); } else openPoints([st.id]); };
+    g.appendChild(d);
+  });
+  if(!selectMode){
+    const a=document.createElement('button'); a.className='card add-card';
+    a.innerHTML=`<div class="plus">＋</div><div class="name">הוֹסָפַת תַּלְמִיד</div>`;
+    a.onclick=()=>openEdit(null); g.appendChild(a);
+  }
+  $('selbar').classList.toggle('show', selectMode);
+  $('selCount').textContent = selected.size;
+}
+
+/* ---------- overlays ---------- */
+function show(id){ $(id).classList.add('show') }
+function hide(id){ $(id).classList.remove('show') }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('mousedown',e=>{ if(e.target===o) hide(o.id) }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.overlay.show').forEach(o=>hide(o.id)) });
+
+function confirmBox(text, okText='כֵּן'){
+  return new Promise(res=>{
+    $('mConfirm').innerHTML=`<div class="mbody" style="text-align:center;padding-top:34px">
+      <div style="font-size:60px">🤔</div><div style="font-size:24px;font-weight:800;line-height:1.7;margin:8px 0 20px">${text}</div>
+      <div class="mfoot" style="justify-content:center"><button class="btn danger" id="cOk">${okText}</button><button class="btn" id="cNo">לֹא, חֲזָרָה</button></div></div>`;
+    show('ovConfirm');
+    $('cOk').onclick=()=>{hide('ovConfirm');res(true)}; $('cNo').onclick=()=>{hide('ovConfirm');res(false)};
+  });
+}
+
+/* ---------- points modal ---------- */
+let P = {ids:[], amount:1, mode:'add'};
+function openPoints(ids){ P.ids=ids; P.mode='add'; renderPoints(); show('ovPoints'); }
+function renderPoints(){
+  const single = P.ids.length===1 ? stById(P.ids[0]) : null;
+  const whole = P.ids.length===S.students.length && P.ids.length>1;
+  const head = single
+    ? `<div class="avatar" style="background:${single.color}">${esc(single.avatar)}</div>
+       <div><h2>${esc(single.name)}</h2><div class="sub">⭐ ${total(single)} ${pts(total(single))}</div></div>
+       <button class="btn" id="pEdit" title="עֲרִיכָה" style="margin-inline-start:auto">✏️ עֲרִיכָה</button>`
+    : `<div class="avatar" style="background:#fff3b0">${whole?'🎉':'👥'}</div>
+       <div><h2>${whole?'כָּל הַכִּתָּה':'תַּלְמִידִים נִבְחָרִים'}</h2><div class="sub">${P.ids.length} תַּלְמִידִים</div></div>`;
+  const quickVals=[1,2,3,5,10];
+  let html = `<div class="mhead">${head}<button class="x" id="pClose" style="${single?'margin-inline-start:0':''}">✕</button></div>
+  <div class="mbody">
+    <div class="row">
+      <div class="seg">
+        <button class="${P.mode==='add'?'active add':''}" data-mode="add">➕ הוֹסָפָה</button>
+        <button class="${P.mode==='rem'?'active rem':''}" data-mode="rem">➖ הוֹרָדָה</button>
+      </div>
+      <div class="amount">
+        <span class="lbl">כַּמָּה נְקֻדּוֹת?</span>
+        <button class="step" id="aMinus">−</button>
+        <input type="number" id="aIn" min="1" value="${P.amount}">
+        <button class="step" id="aPlus">+</button>
+      </div>
+      <div class="quick">${quickVals.map(v=>`<button data-q="${v}" class="${P.amount===v?'active':''}">${v}</button>`).join('')}</div>
+    </div>
+    <div class="cats ${P.mode==='rem'?'removing':''}">
+      ${S.categories.map(c=>{
+        const cnt = single ? (single.points[c.id]||0) : null;
+        return `<button class="cat" data-cat="${c.id}" style="--c:${c.color}">
+          <span class="icon">${icon(c.icon)}</span><span>${esc(c.name)}</span>
+          ${cnt!==null?`<span class="count">${cnt}</span>`:''}</button>`}).join('')}
+    </div>`;
+  if(single){
+    const h = S.history.filter(e=>e.deltas[single.id]).slice(-8).reverse();
+    html += `<h3>📜 מָה הָיָה לָאַחֲרוֹנָה</h3>` + (h.length ? `<ul class="hist">${h.map(e=>{
+      const c=catById(e.cat), d=e.deltas[single.id];
+      return `<li><span class="mini">${icon(c.icon)}</span><span>${esc(c.name)}</span>
+        <span class="t">${fmtTime(e.ts)}</span><span class="d ${d>0?'p':'m'}">${d>0?'+':''}${d}</span></li>`}).join('')}</ul>`
+      : `<div class="muted" style="font-size:18px">עֲדַיִן אֵין נְקֻדּוֹת — זֶה הַזְּמַן לְהַתְחִיל! 🌱</div>`);
+  }
+  html += `</div>`;
+  $('mPoints').innerHTML = html;
+  $('pClose').onclick=()=>hide('ovPoints');
+  if(single) $('pEdit').onclick=()=>{ hide('ovPoints'); openEdit(single.id) };
+  $('mPoints').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode; sndTick(); renderPoints()});
+  $('mPoints').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{P.amount=+b.dataset.q; sndTick(); renderPoints()});
+  $('aMinus').onclick=()=>{P.amount=Math.max(1,P.amount-1); sndTick(); renderPoints()};
+  $('aPlus').onclick=()=>{P.amount=P.amount+1; sndTick(); renderPoints()};
+  $('aIn').oninput=e=>{ const v=parseInt(e.target.value,10); P.amount = v>0 ? v : 1;
+    $('mPoints').querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('active', +b.dataset.q===P.amount)); };
+  $('mPoints').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>applyPoints(b.dataset.cat));
+}
+function fmtTime(ts){
+  const d=new Date(ts), today=new Date().toDateString()===d.toDateString();
+  const t=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  return today ? `הַיּוֹם ${t}` : `${d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})} ${t}`;
+}
+
+function applyPoints(catId){
+  const sign = P.mode==='add' ? 1 : -1, amt = P.amount*sign, deltas={};
+  P.ids.forEach(id=>{ const st=stById(id); if(!st) return;
+    st.points[catId]=(st.points[catId]||0)+amt; deltas[id]=amt; });
+  const entry={id:uid(), ts:Date.now(), cat:catId, deltas};
+  S.history.push(entry); if(S.history.length>3000) S.history.splice(0,S.history.length-3000);
+  save(); hide('ovPoints'); render();
+  celebrate(P.ids, catId, amt);
+  const c=catById(catId), who = P.ids.length===1 ? stById(P.ids[0]).name : `${P.ids.length} תַּלְמִידִים`;
+  toast(`\u2066${amt>0?'+':''}${amt}\u2069 ${pts(amt)} לְ${who} · ${c.name}`, true);
+  if(selectMode){ selectMode=false; selected.clear(); render(); }
+}
+
+function undoLast(){
+  const e=S.history.pop();
+  if(!e){ toast('אֵין מָה לְבַטֵּל 🙂', false); return; }
+  Object.entries(e.deltas).forEach(([id,d])=>{ const st=stById(id); if(st){ st.points[e.cat]=(st.points[e.cat]||0)-d; if(st.points[e.cat]===0) delete st.points[e.cat]; } });
+  save(); render(); sndTick(); toast('הַפְּעֻלָּה הָאַחֲרוֹנָה בֻּטְּלָה ↩️', false);
+}
+
+/* ---------- celebrations ---------- */
+function celebrate(ids, catId, amt){
+  const good = amt>0;
+  good ? sndGood() : sndBad();
+  ids.forEach(id=>{
+    const el=document.querySelector(`.card[data-id="${id}"]`); if(!el) return;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    const r=el.getBoundingClientRect(), f=document.createElement('div');
+    f.className='floater'+(good?'':' minus'); f.textContent=(good?'+':'')+amt;
+    f.style.left=(r.left+r.width/2)+'px'; f.style.top=(r.top+20)+'px';
+    document.body.appendChild(f); setTimeout(()=>f.remove(),1500);
+  });
+  const c=catById(catId), single = ids.length===1 ? stById(ids[0]) : null;
+  const sp=$('splash');
+  const praise = ['כָּל הַכָּבוֹד','מְצֻיָּן','אַלּוּף','יָפֶה מְאֹד','נֶהְדָּר','מַדְהִים'];
+  const msg = good ? (single ? `${praise[Math.floor(Math.random()*praise.length)]}, ${esc(single.name)}!` : (ids.length===S.students.length?'כָּל הַכָּבוֹד לְכָל הַכִּתָּה!':'כָּל הַכָּבוֹד לְכֻלְּכֶם!'))
+                   : (single ? `${esc(single.name)}, נִשְׁתַּפֵּר בַּפַּעַם הַבָּאָה 💪` : 'נִשְׁתַּפֵּר בַּפַּעַם הַבָּאָה 💪');
+  sp.innerHTML=`<div class="box ${good?'':'minus'}">
+    ${single?`<div class="avatar" style="background:${single.color};margin:0 auto">${esc(single.avatar)}</div>`:`<div style="font-size:90px">${good?'🎉':'💪'}</div>`}
+    <div class="big">${good?'+':''}${amt}</div>
+    <div class="msg">${msg}</div>
+    <div class="cn">${icon(c.icon)} ${esc(c.name)}</div></div>`;
+  sp.classList.add('show'); clearTimeout(sp._t); sp._t=setTimeout(()=>sp.classList.remove('show'),1900);
+  if(good) confetti(Math.min(140, 50+amt*8));
+}
+function confetti(n){
+  const cols=['#ff5fa2','#ffc83d','#7b5cff','#22c55e','#3b82f6','#ff8a3d','#06b6d4'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=cols[i%cols.length];
+    c.style.animationDuration=(1.8+Math.random()*1.8)+'s'; c.style.animationDelay=(Math.random()*.4)+'s';
+    c.style.transform=`rotate(${Math.random()*360}deg)`; if(Math.random()<.4) c.style.borderRadius='50%';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),4200);
+  }
+}
+let toastT;
+function toast(msg, undoable){
+  $('toastMsg').textContent=msg; $('toastUndo').style.display=undoable?'':'none';
+  $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>$('toast').classList.remove('show'),6000);
+}
+$('toastUndo').onclick=()=>{ $('toast').classList.remove('show'); undoLast(); };
+
+/* ---------- edit student ---------- */
+let E={};
+function openEdit(id){
+  const st = id ? stById(id) : null;
+  E = st ? {id, name:st.name, avatar:st.avatar, color:st.color}
+         : {id:null, name:'', avatar:AVATARS[Math.floor(Math.random()*AVATARS.length)], color:COLORS[Math.floor(Math.random()*COLORS.length)]};
+  renderEdit(); show('ovEdit'); setTimeout(()=>$('eName')&&$('eName').focus(),50);
+}
+function renderEdit(){
+  $('mEdit').innerHTML=`<div class="mhead"><div class="avatar" style="background:${E.color}">${esc(E.avatar)}</div>
+    <h2>${E.id?'עֲרִיכַת תַּלְמִיד':'תַּלְמִיד חָדָשׁ'}</h2><button class="x" id="eClose">✕</button></div>
+  <div class="mbody">
+    <label class="f">שֵׁם הַתַּלְמִיד</label>
+    <input class="inp" id="eName" value="${esc(E.name)}" placeholder="לְמָשָׁל: יוֹסֵף">
+    <label class="f">בְּחִירַת דְּמוּת</label>
+    <div class="pick" id="eAv">${AVATARS.map(a=>`<button data-a="${a}" class="${a===E.avatar?'active':''}">${a}</button>`).join('')}</div>
+    <label class="f">צֶבַע רֶקַע</label>
+    <div class="pick colors" id="eCol">${COLORS.map(c=>`<button data-c="${c}" class="${c===E.color?'active':''}" style="background:${c}"></button>`).join('')}</div>
+    <div class="mfoot">
+      <button class="btn primary" id="eSave">💾 שְׁמִירָה</button>
+      <button class="btn" id="eCancel">בִּטּוּל</button>
+      ${E.id?`<button class="btn danger" id="eDel" style="margin-inline-start:auto">🗑️ מְחִיקָה</button>`:''}
+    </div>
+  </div>`;
+  $('eName').oninput=e=>E.name=e.target.value;
+  $('eName').onkeydown=e=>{ if(e.key==='Enter') $('eSave').click() };
+  $('eAv').querySelectorAll('button').forEach(b=>b.onclick=()=>{E.avatar=b.dataset.a; renderEdit()});
+  $('eCol').querySelectorAll('button').forEach(b=>b.onclick=()=>{E.color=b.dataset.c; renderEdit()});
+  $('eClose').onclick=$('eCancel').onclick=()=>hide('ovEdit');
+  $('eSave').onclick=()=>{
+    const name=E.name.trim(); if(!name){ $('eName').focus(); $('eName').style.borderColor='#ef4444'; return; }
+    if(E.id){ Object.assign(stById(E.id),{name,avatar:E.avatar,color:E.color}); }
+    else S.students.push({id:uid(),name,avatar:E.avatar,color:E.color,points:{}});
+    save(); hide('ovEdit'); render(); if(!$('ovSettings').classList.contains('show')) return; renderSettings();
+  };
+  if(E.id) $('eDel').onclick=async()=>{
+    const st=stById(E.id);
+    if(await confirmBox(`לִמְחֹק אֶת ${esc(st.name)}?`,'🗑️ כֵּן, לִמְחֹק')){
+      S.students=S.students.filter(s=>s.id!==E.id); save(); hide('ovEdit'); render();
+      if($('ovSettings').classList.contains('show')) renderSettings();
+    }
+  };
+}
+
+/* ---------- leaderboard ---------- */
+let boardCat='all';
+function score(st){ return boardCat==='all' ? total(st) : (st.points[boardCat]||0) }
+function renderBoard(){
+  const list=[...S.students].sort((a,b)=>score(b)-score(a));
+  const max=Math.max(1,...list.map(score));
+  const top=list.slice(0,3), order=[top[1],top[0],top[2]], cls=['p2','p1','p3'], num=[2,1,3];
+  $('mBoard').innerHTML=`<div class="mhead"><div class="avatar" style="background:#fff3b0">🏆</div>
+    <div><h2>טַבְלַת הַמּוֹבִילִים</h2><div class="sub">${esc(S.className)}</div></div><button class="x" id="bClose">✕</button></div>
+  <div class="mbody">
+    <div class="filters"><button data-b="all" class="${boardCat==='all'?'active':''}">⭐ הַכֹּל</button>
+      ${S.categories.map(c=>`<button data-b="${c.id}" class="${boardCat===c.id?'active':''}">${icon(c.icon)} ${esc(c.name)}</button>`).join('')}</div>
+    ${list.length?`<div class="podium">${order.map((st,i)=>st?`<div class="pod ${cls[i]}">
+      ${num[i]===1?'<span class="crown">👑</span>':''}
+      <div class="avatar" style="background:${st.color};margin:0 auto">${esc(st.avatar)}</div>
+      <div class="pname">${esc(st.name)}</div><div class="pts">${score(st)} ${pts(score(st))}</div>
+      <div class="block">${num[i]}</div></div>`:'').join('')}</div>`:''}
+    <ul class="lb">${list.map((st,i)=>`<li><span class="rk">${i+1}</span>
+      <span class="avatar" style="background:${st.color}">${esc(st.avatar)}</span>
+      <span style="min-width:120px">${esc(st.name)}</span>
+      <span class="bar"><i style="width:${Math.max(0,score(st))/max*100}%"></i></span>
+      <span class="sc">${score(st)}</span></li>`).join('')}</ul>
+  </div>`;
+  $('bClose').onclick=()=>hide('ovBoard');
+  $('mBoard').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{boardCat=b.dataset.b; renderBoard()});
+}
+
+/* ---------- random ---------- */
+function openRandom(){
+  if(!S.students.length) return;
+  show('ovRandom'); roll();
+}
+function roll(){
+  let n=0, pick; const box=$('mRandom');
+  const draw=(st,rolling)=>{ box.innerHTML=`<div class="mhead"><h2>🎲 תַּלְמִיד אַקְרָאִי</h2><button class="x" id="rClose">✕</button></div>
+    <div class="mbody rand ${rolling?'rolling':''}"><div class="avatar" style="background:${st.color}">${esc(st.avatar)}</div>
+    <div class="rname">${esc(st.name)}</div>
+    ${rolling?'':`<div class="mfoot" style="justify-content:center"><button class="btn primary" id="rGive">⭐ נְתִינַת נְקֻדּוֹת</button><button class="btn" id="rAgain">🎲 שׁוּב</button></div>`}</div>`;
+    $('rClose').onclick=()=>hide('ovRandom');
+    if(!rolling){ $('rAgain').onclick=roll; $('rGive').onclick=()=>{hide('ovRandom'); openPoints([st.id])}; }
+  };
+  const spin=()=>{ pick=S.students[Math.floor(Math.random()*S.students.length)]; draw(pick,true); sndTick();
+    if(++n<18) setTimeout(spin, 60+n*12); else { draw(pick,false); sndGood(); confetti(40); } };
+  spin();
+}
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  $('mSettings').innerHTML=`<div class="mhead"><div class="avatar" style="background:#d9d4ff">⚙️</div><h2>הַגְדָּרוֹת</h2><button class="x" id="sClose">✕</button></div>
+  <div class="mbody">
+    <div class="section"><h3>🏫 שֵׁם הַכִּתָּה</h3>
+      <input class="inp" id="sClass" value="${esc(S.className)}"></div>
+
+    <div class="section"><h3>👦 תַּלְמִידִים (${S.students.length})</h3>
+      <div class="pick" style="gap:10px;margin-bottom:14px">${S.students.map(s=>`<button class="btn" data-st="${s.id}" style="width:auto;height:auto;font-size:18px">${esc(s.avatar)} ${esc(s.name)}</button>`).join('')}</div>
+      <button class="btn primary" id="sAddOne">➕ הוֹסָפַת תַּלְמִיד</button>
+      <label class="f">הוֹסָפַת רְשִׁימָה שְׁלֵמָה (שֵׁם אֶחָד בְּכָל שׁוּרָה)</label>
+      <textarea class="inp" id="sBulk" placeholder="יוֹסֵף&#10;דָּוִד&#10;מֹשֶׁה"></textarea>
+      <div class="mfoot"><button class="btn good" id="sBulkAdd">➕ הוֹסָפַת הָרְשִׁימָה</button>
+        <button class="btn danger" id="sClearSt">🗑️ מְחִיקַת כָּל הַתַּלְמִידִים</button></div>
+    </div>
+
+    <div class="section"><h3>🏷️ קָטֵגוֹרְיוֹת</h3>
+      <div id="sCats">${S.categories.map(c=>`<div class="catrow" data-cid="${c.id}">
+        <span class="icon-prev">${icon(c.icon)}</span>
+        <input class="inp" data-f="name" value="${esc(c.name)}">
+        ${c.icon.startsWith('svg:')?'':`<input class="inp ce" data-f="icon" value="${esc(c.icon)}" title="סֵמֶל (אִימוֹגִ׳י)">`}
+        <input type="color" class="cc" data-f="color" value="${c.color}" title="צֶבַע">
+        <button class="del" data-delcat="${c.id}" title="מְחִיקָה">🗑️</button></div>`).join('')}</div>
+      <button class="btn primary" id="sAddCat">➕ הוֹסָפַת קָטֵגוֹרְיָה</button>
+    </div>
+
+    <div class="section"><h3>🔊 צְלִילִים</h3>
+      <div class="seg"><button class="${S.sound?'active add':''}" data-snd="1">🔊 פּוֹעֵל</button><button class="${!S.sound?'active rem':''}" data-snd="0">🔇 כָּבוּי</button></div>
+    </div>
+
+    <div class="section"><h3>💾 גִּבּוּי</h3>
+      <div class="muted" style="font-size:17px;line-height:1.7;margin-bottom:10px">הַנְּתוּנִים נִשְׁמָרִים בַּמַּחְשֵׁב הַזֶּה. כְּדַאי לִשְׁמֹר גִּבּוּי מִדֵּי פַּעַם.</div>
+      <div class="mfoot" style="margin-top:0"><button class="btn good" id="sExport">⬇️ שְׁמִירַת גִּבּוּי</button>
+      <button class="btn" id="sImport">⬆️ טְעִינַת גִּבּוּי</button></div>
+    </div>
+
+    <div class="section"><h3>🔄 הַתְחָלָה מֵחָדָשׁ</h3>
+      <div class="mfoot" style="margin-top:0"><button class="btn danger" id="sReset">אִפּוּס כָּל הַנְּקֻדּוֹת</button></div>
+    </div>
+  </div>`;
+  const m=$('mSettings');
+  $('sClose').onclick=()=>hide('ovSettings');
+  $('sClass').oninput=e=>{S.className=e.target.value; save(); render()};
+  m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>openEdit(b.dataset.st));
+  $('sAddOne').onclick=()=>openEdit(null);
+  $('sBulkAdd').onclick=()=>{
+    const names=$('sBulk').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    names.forEach((n,i)=>S.students.push({id:uid(),name:n,avatar:AVATARS[(S.students.length+i)%AVATARS.length],color:COLORS[(S.students.length+i)%COLORS.length],points:{}}));
+    if(names.length){ save(); render(); renderSettings(); toast(`נוֹסְפוּ ${names.length} תַּלְמִידִים 🎉`, false); }
+  };
+  $('sClearSt').onclick=async()=>{ if(await confirmBox('לִמְחֹק אֶת כָּל הַתַּלְמִידִים?','🗑️ כֵּן, לִמְחֹק')){ S.students=[]; S.history=[]; save(); render(); renderSettings(); } };
+  m.querySelectorAll('.catrow').forEach(r=>{
+    const c=S.categories.find(x=>x.id===r.dataset.cid);
+    r.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=()=>{ c[inp.dataset.f]=inp.value||(inp.dataset.f==='icon'?'⭐':''); save();
+      if(inp.dataset.f!=='name') r.querySelector('.icon-prev').innerHTML=icon(c.icon); });
+  });
+  m.querySelectorAll('[data-delcat]').forEach(b=>b.onclick=async()=>{
+    const c=S.categories.find(x=>x.id===b.dataset.delcat);
+    if(await confirmBox(`לִמְחֹק אֶת הַקָּטֵגוֹרְיָה "${esc(c.name)}"?<br><span class="muted" style="font-size:18px">הַנְּקֻדּוֹת שֶׁנִּתְּנוּ בָּהּ יִמָּחֲקוּ</span>`,'🗑️ כֵּן, לִמְחֹק')){
+      S.categories=S.categories.filter(x=>x.id!==c.id); S.students.forEach(s=>delete s.points[c.id]);
+      S.history=S.history.filter(e=>e.cat!==c.id); save(); render(); renderSettings();
+    }
+  });
+  $('sAddCat').onclick=()=>{ S.categories.push({id:uid(),name:'קָטֵגוֹרְיָה חֲדָשָׁה',icon:'🌟',color:CAT_COLORS[S.categories.length%CAT_COLORS.length]}); save(); renderSettings(); };
+  m.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.sound=b.dataset.snd==='1'; save(); renderSettings(); sndGood()});
+  $('sExport').onclick=()=>{
+    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=`kochvei-hakita-${new Date().toISOString().slice(0,10)}.json`; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('sImport').onclick=()=>$('fileIn').click();
+  $('sReset').onclick=async()=>{ if(await confirmBox('לְאַפֵּס אֶת כָּל הַנְּקֻדּוֹת שֶׁל כָּל הַתַּלְמִידִים?','כֵּן, לְאַפֵּס')){
+    S.students.forEach(s=>s.points={}); S.history=[]; save(); render(); toast('כָּל הַנְּקֻדּוֹת אֻפְּסוּ', false); } };
+}
+$('fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.students)||!Array.isArray(d.categories)) throw 0;
+      S=Object.assign(freshState(),d); save(); render(); renderSettings(); toast('הַגִּבּוּי נִטְעַן בְּהַצְלָחָה ✅', false);
+    }catch(err){ toast('הַקֹּבֶץ לֹא תָּקִין 😕', false) } };
+  r.readAsText(f); e.target.value='';
+};
+
+/* ---------- header actions ---------- */
+$('btnWhole').onclick=()=>{ if(S.students.length) openPoints(S.students.map(s=>s.id)) };
+$('btnSelect').onclick=()=>{ selectMode=!selectMode; selected.clear(); render() };
+$('selAll').onclick=()=>{ S.students.forEach(s=>selected.add(s.id)); render() };
+$('selCancel').onclick=()=>{ selectMode=false; selected.clear(); render() };
+$('selGive').onclick=()=>{ if(selected.size) openPoints([...selected]); else toast('יֵשׁ לִבְחֹר תַּלְמִידִים קֹדֶם 🙂', false) };
+$('btnRandom').onclick=openRandom;
+$('btnBoard').onclick=()=>{ renderBoard(); show('ovBoard') };
+$('btnUndo').onclick=undoLast;
+$('btnSettings').onclick=()=>{ renderSettings(); show('ovSettings') };
+$('btnFull').onclick=()=>{ try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }catch(e){} };
+document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{ S.sort=b.dataset.sort; save(); render() });
+
+render();
+</script>
+</body>
+</html>
