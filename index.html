@@ -9,13 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
+  color-scheme:light;
   --bg1:#7b5cff; --bg2:#ff6fb5; --bg3:#ffb347;
   --card:#ffffff; --ink:#2b2350; --muted:#7a7399; --line:#ece8ff;
   --good:#22c55e; --bad:#ef4444; --accent:#7b5cff; --gold:#ffc83d;
   --radius:24px; --shadow:0 10px 30px rgba(43,35,80,.18);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;direction:rtl}
 body{
   font-family:"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;
   color:var(--ink);
@@ -33,7 +34,7 @@ input,textarea{font-family:inherit;color:inherit}
 
 /* header */
 header{
-  position:sticky;top:0;z-index:20;
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   padding:14px 24px;
   background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
@@ -320,6 +321,7 @@ textarea.inp{min-height:140px;resize:vertical;line-height:1.6}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
+document.documentElement.dir='rtl'; document.documentElement.lang='he';
 /* ---------- icons ---------- */
 const SVG = {
   kippah:`<svg viewBox="0 0 64 64" aria-hidden="true">
@@ -360,18 +362,50 @@ const DEFAULT_NAMES = ['אַבְרָהָם','יִצְחָק','יַעֲקֹב','�
 /* ---------- state ---------- */
 const KEY = 'class-stars-v1';
 const uid = () => Math.random().toString(36).slice(2,10);
+const IN_ARTIFACT = !!(window.claude && window.claude.use);
 function freshState(){
   return {
     className:'הַכִּתָּה שֶׁלָּנוּ',
     categories: DEFAULT_CATS.map(c=>({...c})),
-    students: DEFAULT_NAMES.map((n,i)=>({id:uid(), name:n, avatar:AVATARS[i%AVATARS.length], color:COLORS[i%COLORS.length], points:{}})),
+    students: IN_ARTIFACT ? [] : DEFAULT_NAMES.map((n,i)=>({id:uid(), name:n, avatar:AVATARS[i%AVATARS.length], color:COLORS[i%COLORS.length], points:{}})),
     history:[], sound:true, sort:'order'
   };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) } catch(e){ S = null }
 if(!S || !Array.isArray(S.students)) S = freshState();
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){}
+  if(docRef){ pending=true; clearTimeout(saveT); saveT=setTimeout(flush,400); }
+}
+/* ---------- cloud sync (only when opened as a published page) ---------- */
+let docRef=null, pending=false, writing=false, again=false, saveT, warned=false;
+async function flush(){
+  if(writing){ again=true; return; }
+  writing=true;
+  try{ if(S.history.length>400) S.history.splice(0,S.history.length-400);
+       await docRef.set(JSON.parse(JSON.stringify(S))); }
+  catch(e){ if(!warned){ warned=true; toast('לֹא הִצְלַחְנוּ לִשְׁמֹר בָּעֲנָן — הַשִּׁנּוּיִים נִשְׁמָרִים רַק בַּמַּחְשֵׁב הַזֶּה', false); } }
+  writing=false;
+  if(again){ again=false; flush(); } else pending=false;
+}
+if(IN_ARTIFACT){
+  window.claude.use('db').then(db=>{
+    if(!db) return;
+    docRef=db.doc('classroom/state');
+    docRef.onSnapshot(snap=>{
+      if(pending || snap.metadata.hasPendingWrites) return;
+      if(snap.exists){
+        const d=JSON.parse(JSON.stringify(snap.data()));
+        if(Array.isArray(d.students) && Array.isArray(d.categories)){
+          S=Object.assign(freshState(), d);
+          try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){}
+          render();
+        }
+      } else if(!snap.metadata.fromCache && S.students.length){ save(); }
+    }, ()=>{});
+  }).catch(()=>{});
+}
 
 const total = st => Object.values(st.points||{}).reduce((a,b)=>a+b,0);
 const catById = id => S.categories.find(c=>c.id===id) || {name:'—', icon:'⭐', color:'#999'};
@@ -415,6 +449,8 @@ function render(){
   document.querySelectorAll('[data-sort]').forEach(b=>b.classList.toggle('active', b.dataset.sort===S.sort));
   $('btnSelect').classList.toggle('on', selectMode);
   const g=$('grid'); g.innerHTML='';
+  if(!S.students.length && !selectMode){ const e=document.createElement('div'); e.className='empty'; e.style.gridColumn='1/-1';
+    e.innerHTML='👋 עֲדַיִן אֵין תַּלְמִידִים בַּכִּתָּה.<br>לוֹחֲצִים עַל „הוֹסָפַת תַּלְמִיד" אוֹ מַדְבִּיקִים רְשִׁימָה שְׁלֵמָה בַּהַגְדָּרוֹת ⚙️'; g.appendChild(e); }
   sortedStudents().forEach(st=>{
     const t=total(st), d=document.createElement('button');
     d.className='card'+(selected.has(st.id)?' selected':''); d.dataset.id=st.id;
@@ -693,7 +729,7 @@ function renderSettings(){
     </div>
 
     <div class="section"><h3>💾 גִּבּוּי</h3>
-      <div class="muted" style="font-size:17px;line-height:1.7;margin-bottom:10px">הַנְּתוּנִים נִשְׁמָרִים בַּמַּחְשֵׁב הַזֶּה. כְּדַאי לִשְׁמֹר גִּבּוּי מִדֵּי פַּעַם.</div>
+      <div class="muted" style="font-size:17px;line-height:1.7;margin-bottom:10px">${IN_ARTIFACT?'הַנְּתוּנִים נִשְׁמָרִים בָּעֲנָן.':'הַנְּתוּנִים נִשְׁמָרִים בַּמַּחְשֵׁב הַזֶּה.'} כְּדַאי לִשְׁמֹר גִּבּוּי מִדֵּי פַּעַם.</div>
       <div class="mfoot" style="margin-top:0"><button class="btn good" id="sExport">⬇️ שְׁמִירַת גִּבּוּי</button>
       <button class="btn" id="sImport">⬆️ טְעִינַת גִּבּוּי</button></div>
     </div>
@@ -727,9 +763,12 @@ function renderSettings(){
   });
   $('sAddCat').onclick=()=>{ S.categories.push({id:uid(),name:'קָטֵגוֹרְיָה חֲדָשָׁה',icon:'🌟',color:CAT_COLORS[S.categories.length%CAT_COLORS.length]}); save(); renderSettings(); };
   m.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.sound=b.dataset.snd==='1'; save(); renderSettings(); sndGood()});
-  $('sExport').onclick=()=>{
-    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}), a=document.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download=`kochvei-hakita-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  $('sExport').onclick=async()=>{
+    const fname=`kochvei-hakita-${new Date().toISOString().slice(0,10)}.json`, text=JSON.stringify(S,null,1);
+    if(IN_ARTIFACT){ try{ const dl=await window.claude.use('downloads');
+        if(dl){ await dl.save({filename:fname, data:new Blob([text],{type:'application/json'})}); return; } }catch(e){ return; } }
+    const blob=new Blob([text],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=fname; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('sImport').onclick=()=>$('fileIn').click();
@@ -754,7 +793,7 @@ $('btnRandom').onclick=openRandom;
 $('btnBoard').onclick=()=>{ renderBoard(); show('ovBoard') };
 $('btnUndo').onclick=undoLast;
 $('btnSettings').onclick=()=>{ renderSettings(); show('ovSettings') };
-$('btnFull').onclick=()=>{ try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }catch(e){} };
+$('btnFull').onclick=()=>{ try{ const r=document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); r&&r.catch&&r.catch(()=>{}) }catch(e){} };
 document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{ S.sort=b.dataset.sort; save(); render() });
 
 render();
