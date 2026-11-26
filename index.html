@@ -103,6 +103,9 @@ main{position:relative;z-index:1;padding:26px 24px 120px;max-width:1700px;margin
 .add-card .plus{font-size:64px;line-height:1}
 .add-card .name{font-size:20px}
 
+.empty.setup{max-width:720px;margin:0 auto;width:100%;text-align:right}
+.empty.setup>div:first-child,.empty.setup h2{text-align:center}
+.empty.setup h2{margin:0 0 6px;font-size:30px;font-weight:900;line-height:1.5}
 .empty{background:rgba(255,255,255,.9);border-radius:var(--radius);padding:40px;text-align:center;font-size:22px;line-height:1.8}
 
 /* floating +N */
@@ -357,7 +360,6 @@ const DEFAULT_CATS = [
   {id:'tzitzit', name:'הֲבָאַת צִיצִית', icon:'svg:tzitzit', color:'#06b6d4'},
   {id:'prayer', name:'תְּפִלָּה בְּכַוָּנָה', icon:'📖', color:'#8b5cf6'},
 ];
-const DEFAULT_NAMES = ['אַבְרָהָם','יִצְחָק','יַעֲקֹב','מֹשֶׁה','אַהֲרֹן','דָּוִד','שְׁלֹמֹה','יוֹסֵף','שְׁמוּאֵל','אֵלִיָּהוּ','בִּנְיָמִין','יְהוּדָה'];
 
 /* ---------- state ---------- */
 const KEY = 'class-stars-v1';
@@ -367,7 +369,7 @@ function freshState(){
   return {
     className:'הַכִּתָּה שֶׁלָּנוּ',
     categories: DEFAULT_CATS.map(c=>({...c})),
-    students: IN_ARTIFACT ? [] : DEFAULT_NAMES.map((n,i)=>({id:uid(), name:n, avatar:AVATARS[i%AVATARS.length], color:COLORS[i%COLORS.length], points:{}})),
+    students: [],
     history:[], sound:true, sort:'order'
   };
 }
@@ -449,8 +451,25 @@ function render(){
   document.querySelectorAll('[data-sort]').forEach(b=>b.classList.toggle('active', b.dataset.sort===S.sort));
   $('btnSelect').classList.toggle('on', selectMode);
   const g=$('grid'); g.innerHTML='';
-  if(!S.students.length && !selectMode){ const e=document.createElement('div'); e.className='empty'; e.style.gridColumn='1/-1';
-    e.innerHTML='👋 עֲדַיִן אֵין תַּלְמִידִים בַּכִּתָּה.<br>לוֹחֲצִים עַל „הוֹסָפַת תַּלְמִיד" אוֹ מַדְבִּיקִים רְשִׁימָה שְׁלֵמָה בַּהַגְדָּרוֹת ⚙️'; g.appendChild(e); }
+  if(!S.students.length && !selectMode){ const e=document.createElement('div'); e.className='empty setup'; e.style.gridColumn='1/-1';
+    e.innerHTML=`<div style="font-size:64px">👋</div>
+      <h2>בּוֹאוּ נְגַדֵּר אֶת הַכִּתָּה!</h2>
+      <label class="f" for="setupClass">שֵׁם הַכִּתָּה</label>
+      <input class="inp" id="setupClass" placeholder="לְמָשָׁל: כִּתָּה ג׳" value="${esc(S.className==='הַכִּתָּה שֶׁלָּנוּ'?'':S.className)}">
+      <label class="f" for="setupNames">שְׁמוֹת הַתַּלְמִידִים — שֵׁם אֶחָד בְּכָל שׁוּרָה</label>
+      <textarea class="inp" id="setupNames" placeholder="יוֹסֵף כֹּהֵן&#10;דָּוִד לֵוִי&#10;מֹשֶׁה יִשְׂרָאֵלִי"></textarea>
+      <div class="mfoot" style="justify-content:center"><button class="btn good" id="setupGo" style="font-size:22px;padding:14px 34px">✅ שְׁמִירָה וּמַתְחִילִים</button></div>
+      <div class="muted" style="font-size:17px;margin-top:10px">אֶפְשָׁר גַּם לְהוֹסִיף תַּלְמִיד אֶחָד בְּכָל פַּעַם בַּכַּפְתּוֹר „הוֹסָפַת תַּלְמִיד", וּלְשַׁנּוֹת הַכֹּל אַחַר כָּךְ בַּהַגְדָּרוֹת ⚙️</div>`;
+    g.appendChild(e);
+    e.querySelector('#setupGo').onclick=()=>{
+      const cn=e.querySelector('#setupClass').value.trim();
+      const names=e.querySelector('#setupNames').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(!names.length){ const t=e.querySelector('#setupNames'); t.style.borderColor='#ef4444'; t.focus(); return; }
+      if(cn) S.className=cn;
+      names.forEach((n,i)=>S.students.push({id:uid(),name:n,avatar:AVATARS[i%AVATARS.length],color:COLORS[i%COLORS.length],points:{}}));
+      save(); render(); toast(`נוֹסְפוּ ${names.length} תַּלְמִידִים 🎉`, false); confetti(60); sndGood();
+    };
+  }
   sortedStudents().forEach(st=>{
     const t=total(st), d=document.createElement('button');
     d.className='card'+(selected.has(st.id)?' selected':''); d.dataset.id=st.id;
