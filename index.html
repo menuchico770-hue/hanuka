@@ -418,7 +418,14 @@ const DEFAULT_CATS = [
 const KEY = 'class-stars-v1';
 const uid = () => Math.random().toString(36).slice(2,10);
 /* Firebase settings for the stand-alone site (outside Claude). Leave null to save only on this computer. */
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCzl02Psfy-DWJ5uGSHcQmw1elAbx_aGIc",
+  authDomain: "kochvei-hakita.firebaseapp.com",
+  projectId: "kochvei-hakita",
+  storageBucket: "kochvei-hakita.firebasestorage.app",
+  messagingSenderId: "467323273626",
+  appId: "1:467323273626:web:facdb1431902167f7eba23"
+};
 const IN_ARTIFACT = !!(window.claude && window.claude.use);
 const FB = !IN_ARTIFACT && !!FIREBASE_CONFIG;
 function freshState(){
