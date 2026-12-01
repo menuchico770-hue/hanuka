@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function adminDoc() { return /databases/$(database)/documents/meta/admin; }
+    function isAdmin() {
+      return signedIn() && exists(adminDoc()) && get(adminDoc()).data.uid == request.auth.uid;
+    }
+    function isTeacher() {
+      let t = /databases/$(database)/documents/teachers/$(myEmail());
+      return signedIn() && request.auth.token.email_verified == true
+        && exists(t) && get(t).data.active == true;
+    }
+
+    // The first person to sign in becomes the site's manager.
+    match /meta/admin {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Teachers the manager allowed in, by e-mail address.
+    match /teachers/{email} {
+      allow read: if isAdmin() || (signedIn() && email == myEmail());
+      allow write: if isAdmin();
+    }
+
+    // One class per teacher, stored under her own user id.
+    match /classes/{uid} {
+      allow read, write: if isAdmin() || (isTeacher() && uid == request.auth.uid);
+    }
+  }
+}

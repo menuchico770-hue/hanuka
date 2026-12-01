@@ -240,9 +240,12 @@ textarea.inp{min-height:140px;resize:vertical;line-height:1.6}
 /* view banner */
 .viewbanner{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
   background:#2b2350;color:#fff;padding:10px 16px;font-size:18px;font-weight:700;line-height:1.6}
+.viewbanner[hidden]{display:none}
+body.locked .total-pill{display:none}
 .viewbanner .btn{padding:6px 16px;font-size:16px;color:var(--ink)}
 body.locked header .hbtn:not(#btnFull):not(#btnMgmt), body.locked .toolbar{display:none}
 body.locked #btnMgmt{display:none}
+.empty .mail{font-weight:900;font-size:22px;margin:6px 0 12px}
 .spin{font-size:60px;display:inline-block;animation:spin 1.2s linear infinite}
 
 /* management */
@@ -267,6 +270,8 @@ body.locked #btnMgmt{display:none}
 .howto{background:#eef6ff;border-radius:22px;padding:16px 20px;margin-bottom:8px;font-size:18px;line-height:1.8}
 .howto h3{margin:0 0 6px}
 .howto ol{margin:0 0 8px;padding-inline-start:24px}
+.addrow{display:flex;gap:10px;margin:6px 0 12px;flex-wrap:wrap}
+.addrow .inp{flex:1;min-width:220px}
 .tlist{display:grid;gap:12px}
 .trow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f8f6ff;border-radius:20px;padding:14px 18px}
 .trow.isblocked{background:#fff0f0}
@@ -412,7 +417,10 @@ const DEFAULT_CATS = [
 /* ---------- state ---------- */
 const KEY = 'class-stars-v1';
 const uid = () => Math.random().toString(36).slice(2,10);
+/* Firebase settings for the stand-alone site (outside Claude). Leave null to save only on this computer. */
+const FIREBASE_CONFIG = null;
 const IN_ARTIFACT = !!(window.claude && window.claude.use);
+const FB = !IN_ARTIFACT && !!FIREBASE_CONFIG;
 function freshState(){
   return {
     className:'הַכִּתָּה שֶׁלָּנוּ',
@@ -428,7 +436,8 @@ if(!IN_ARTIFACT){
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* gate: 'local' (file on this computer) | 'loading' | 'ready' | 'blocked' */
-let gate = IN_ARTIFACT ? 'loading' : 'local';
+let gate = (IN_ARTIFACT || FB) ? 'loading' : 'local';
+let myEmail=null, teachers={}, fbUnsubs=[];
 let DB=null, USER=null, myId=null, amOwner=false, curId=null, unsubCur=null;
 let allClasses={}, blocked={};
 let docRef=null, pending=false, writing=false, again=false, saveT, warned=false;
@@ -445,6 +454,7 @@ async function flush(){
   try{
     if(S.history.length>400) S.history.splice(0,S.history.length-400);
     const body=clone(S); body.updatedAt=Date.now(); S.updatedAt=body.updatedAt;
+    if(FB && curId===myId && myEmail){ body.email=myEmail; S.email=myEmail; }
     await docRef.set(body);
   }catch(e){
     if(!warned){ warned=true; toast('לֹא הִצְלַחְנוּ לִשְׁמֹר בָּעֲנָן. כְּדַאי לִבְדֹּק אֶת הַחִבּוּר לָאִינְטֶרְנֶט', false); }
@@ -461,7 +471,7 @@ function goLocal(msg){
   render(); if(msg) toast(msg,false);
 }
 function applyBlock(){
-  if(amOwner || !myId) return;
+  if(FB || amOwner || !myId) return;
   if(blocked[myId]){ gate='blocked'; document.querySelectorAll('.overlay.show').forEach(o=>hide(o.id)); render(); }
   else if(gate==='blocked'){ gate='loading'; openClass(myId); }
 }
@@ -520,6 +530,52 @@ if(IN_ARTIFACT){
     openClass(myId);
   }).catch(()=>{ clearTimeout(bootTimer); goLocal(); });
 }
+/* ---------- Firebase (stand-alone site) ---------- */
+function loadScript(src){ return new Promise((res,rej)=>{ const el=document.createElement('script'); el.src=src; el.onload=res; el.onerror=rej; document.head.appendChild(el); }); }
+function stopFb(){ fbUnsubs.forEach(f=>{ try{f()}catch(e){} }); fbUnsubs=[]; if(unsubCur){ unsubCur(); unsubCur=null; } }
+if(FB){
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  (async()=>{
+    try{
+      await loadScript(base+'firebase-app-compat.js');
+      await Promise.all([loadScript(base+'firebase-auth-compat.js'), loadScript(base+'firebase-firestore-compat.js')]);
+      firebase.initializeApp(FIREBASE_CONFIG);
+      DB=firebase.firestore();
+      firebase.auth().onAuthStateChanged(u=>{ fbUser(u) });
+    }catch(e){ goLocal('אֵין חִבּוּר לָעֲנָן כָּרֶגַע. הַשִּׁנּוּיִים נִשְׁמָרִים רַק בַּמַּחְשֵׁב הַזֶּה'); }
+  })();
+}
+function fbSignIn(){
+  firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .catch(e=>{ if(e && e.code!=='auth/popup-closed-by-user' && e.code!=='auth/cancelled-popup-request') toast('הַהִתְחַבְּרוּת לֹא הִצְלִיחָה. נַסִּי שׁוּב', false) });
+}
+async function fbSignOut(){ await flushNow(); stopFb(); try{ await firebase.auth().signOut() }catch(e){} }
+async function fbUser(u){
+  stopFb(); allClasses={}; teachers={}; blocked={}; curId=null; docRef=null;
+  document.querySelectorAll('.overlay.show').forEach(o=>hide(o.id));
+  if(!u){ myId=null; myEmail=null; amOwner=false; gate='signin'; S=freshState(); render(); return; }
+  myId=u.uid; myEmail=(u.email||'').toLowerCase(); gate='loading'; S=freshState(); render();
+  try{
+    const ref=DB.doc('meta/admin'); let a=await ref.get();
+    if(!a.exists){ try{ await ref.set({uid:myId, email:myEmail, createdAt:Date.now()}) }catch(e){} a=await ref.get(); }
+    amOwner = !!(a.exists && a.data().uid===myId);
+  }catch(e){ amOwner=false; }
+  if(amOwner){
+    fbUnsubs.push(DB.collection('classes').onSnapshot(q=>{ const m={}; q.docs.forEach(d=>{ m[d.id]=d.data() }); allClasses=m; refreshOpenPanels(); }, ()=>{}));
+    fbUnsubs.push(DB.collection('teachers').onSnapshot(q=>{ const m={}; q.docs.forEach(d=>{ m[d.id]=d.data() }); teachers=m; refreshOpenPanels(); }, ()=>{}));
+    openClass(myId);
+  } else {
+    let opened=false;
+    const close=()=>{ if(unsubCur){ unsubCur(); unsubCur=null; } opened=false; curId=null; docRef=null; S=freshState(); document.querySelectorAll('.overlay.show').forEach(o=>hide(o.id)); };
+    fbUnsubs.push(DB.doc('teachers/'+myEmail).onSnapshot(sn=>{
+      const t=sn.exists ? sn.data() : null;
+      if(!t){ close(); gate='notallowed'; render(); return; }
+      if(t.active===false){ close(); gate='blocked'; render(); return; }
+      if(!opened){ opened=true; gate='loading'; openClass(myId); }
+    }, ()=>{ close(); gate='notallowed'; render(); }));
+  }
+}
+
 const canAct = () => gate==='ready' || gate==='local';
 
 const total = st => Object.values(st.points||{}).reduce((a,b)=>a+b,0);
@@ -570,7 +626,20 @@ function render(){
   $('btnSelect').classList.toggle('on', selectMode);
   const g=$('grid'); g.innerHTML='';
   if(gate==='loading'){ g.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="spin">⭐</div>טוֹעֲנִים אֶת הַכִּתָּה…</div>'; return; }
-  if(gate==='blocked'){ g.innerHTML='<div class="empty" style="grid-column:1/-1"><div style="font-size:64px">🔒</div>הַגִּישָׁה שֶׁלָּךְ לָאֲתָר הַזֶּה נֶחְסְמָה.<br><span class="muted">לִפְרָטִים אֶפְשָׁר לִפְנוֹת לְמִי שֶׁשִּׁתְּפָה אִתָּךְ אֶת הָאֲתָר.</span></div>'; return; }
+  const outBtn = FB ? '<div class="mfoot" style="justify-content:center"><button class="btn" data-signout>🚪 יְצִיאָה מֵהַחֶשְׁבּוֹן</button></div>' : '';
+  const bindOut = () => g.querySelectorAll('[data-signout]').forEach(b=>b.onclick=fbSignOut);
+  if(gate==='blocked'){ g.innerHTML='<div class="empty" style="grid-column:1/-1"><div style="font-size:64px">🔒</div>הַגִּישָׁה שֶׁלָּךְ לָאֲתָר הַזֶּה נֶחְסְמָה.<br><span class="muted">לִפְרָטִים אֶפְשָׁר לִפְנוֹת לִמְנַהֶלֶת הָאֲתָר.</span>'+outBtn+'</div>'; bindOut(); return; }
+  if(gate==='signin'){
+    g.innerHTML='<div class="empty setup" style="grid-column:1/-1;text-align:center"><div style="font-size:64px">⭐</div><h2>בְּרוּכוֹת הַבָּאוֹת!</h2>'
+      +'<div style="margin-bottom:18px">כְּדֵי לְהַתְחִיל מִתְחַבְּרִים עִם חֶשְׁבּוֹן Google (Gmail).</div>'
+      +'<button class="btn primary" id="signInBtn" style="font-size:22px;padding:14px 34px">🔑 הִתְחַבְּרוּת עִם Google</button></div>';
+    $('signInBtn').onclick=fbSignIn; return;
+  }
+  if(gate==='notallowed'){
+    const e=document.createElement('div'); e.className='empty'; e.style.gridColumn='1/-1';
+    e.innerHTML='<div style="font-size:64px">✋</div><div>הַחֶשְׁבּוֹן הַזֶּה עוֹד לֹא קִבֵּל גִּישָׁה לָאֲתָר:</div><div class="mail" dir="ltr"></div><div class="muted">צָרִיךְ לְבַקֵּשׁ מִמְּנַהֶלֶת הָאֲתָר לְהוֹסִיף אֶת הַמַּיְל הַזֶּה בְּלוּחַ הַנִּהוּל. אַחֲרֵי שֶׁהִיא מוֹסִיפָה, הָאֲתָר נִפְתָּח לְבַד.</div>'+outBtn;
+    e.querySelector('.mail').textContent=myEmail||''; g.appendChild(e); bindOut(); return;
+  }
   if(!S.students.length && !selectMode){ const e=document.createElement('div'); e.className='empty setup'; e.style.gridColumn='1/-1';
     e.innerHTML=`<div style="font-size:64px">👋</div>
       <h2>בּוֹאוּ נְגַדֵּר אֶת הַכִּתָּה!</h2>
@@ -867,6 +936,9 @@ function renderSettings(){
       <button class="btn primary" id="sAddCat">➕ הוֹסָפַת קָטֵגוֹרְיָה</button>
     </div>
 
+    ${FB?`<div class="section"><h3>👤 הַחֶשְׁבּוֹן שֶׁלִּי</h3>
+      <div style="font-size:18px;margin-bottom:10px">מְחֻבֶּרֶת בְּתוֹר <b dir="ltr" id="sMail"></b></div>
+      <button class="btn" id="sOut">🚪 יְצִיאָה מֵהַחֶשְׁבּוֹן</button></div>`:''}
     <div class="section"><h3>🔊 צְלִילִים</h3>
       <div class="seg"><button class="${S.sound?'active add':''}" data-snd="1">🔊 פּוֹעֵל</button><button class="${!S.sound?'active rem':''}" data-snd="0">🔇 כָּבוּי</button></div>
     </div>
@@ -884,6 +956,7 @@ function renderSettings(){
   const m=$('mSettings');
   $('sClose').onclick=()=>hide('ovSettings');
   $('sClass').oninput=e=>{S.className=e.target.value; save(); render()};
+  if($('sOut')){ $('sMail').textContent=myEmail||''; $('sOut').onclick=()=>{ hide('ovSettings'); fbSignOut() }; }
   if($('sTeacher')) $('sTeacher').oninput=e=>{S.teacherName=e.target.value; save()};
   m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>openEdit(b.dataset.st));
   $('sAddOne').onclick=()=>openEdit(null);
@@ -958,7 +1031,7 @@ function renderMgmt(skipNames){
   if(!skipNames) loadNames(others);
   let body='';
   if(mgmtTab==='table') body=tableHTML(owner);
-  else body=teachersHTML(others);
+  else body = FB ? teachersFbHTML() : teachersHTML(others);
   $('mMgmt').innerHTML=`<div class="mhead"><div class="avatar" style="background:#cde7ff">📋</div>
       <div><h2>לוּחַ נִהוּל</h2><div class="sub">${owner?'כָּל הַכִּתּוֹת וְהַמּוֹרוֹת':'הַכִּתָּה שֶׁלִּי'}</div></div><button class="x" id="mgClose">✕</button></div>
     <div class="mbody">
@@ -976,6 +1049,9 @@ function renderMgmt(skipNames){
     $('tblCsv').onclick=()=>downloadCsv();
   } else {
     m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ hide('ovMgmt'); openClass(b.dataset.open) });
+    m.querySelectorAll('[data-fbblock]').forEach(b=>b.onclick=()=>fbToggle(b.dataset.fbblock));
+    m.querySelectorAll('[data-fbdel]').forEach(b=>b.onclick=()=>fbRemove(b.dataset.fbdel));
+    if($('fbAddBtn')){ $('fbAddBtn').onclick=fbAddTeacher; $('fbAddMail').onkeydown=e=>{ if(e.key==='Enter') fbAddTeacher() }; }
     m.querySelectorAll('[data-block]').forEach(b=>b.onclick=()=>setBlocked(b.dataset.block, !blocked[b.dataset.block]));
     m.querySelectorAll('[data-delclass]').forEach(b=>b.onclick=()=>deleteClass(b.dataset.delclass));
   }
@@ -1051,6 +1127,71 @@ function teachersHTML(others){
     </div>
     <h3>👩‍🏫 הַמּוֹרוֹת (${others.length+1})</h3>
     <div class="tlist">${row(myId)}${others.length?others.map(row).join(''):'<div class="muted" style="font-size:18px;padding:10px 4px">עֲדַיִן לֹא הִצְטָרְפוּ מוֹרוֹת נוֹסָפוֹת.</div>'}</div>`;
+}
+/* teachers when running on Firebase: access is a list of e-mail addresses */
+function teachersFbHTML(){
+  const byEmail={}; Object.entries(allClasses).forEach(([id,d])=>{ if(d && d.email) byEmail[d.email]=id; });
+  const emails=Object.keys(teachers).sort();
+  const stats = d => d ? `🏫 ${esc(d.className||'עֲדַיִן בְּלִי שֵׁם')} · 👦 ${(d.students||[]).length} תַּלְמִידִים · ⭐ ${classTotal(d)} נְקֻדּוֹת · עֻדְכַּן ${esc(fmtDay(d.updatedAt))}` : 'עֲדַיִן לֹא נִכְנְסָה לָאֲתָר';
+  const openBtn = id => !id ? '' : id===curId ? '<span class="pill now">פְּתוּחָה עַכְשָׁו</span>' : `<button class="btn" data-open="${esc(id)}">👀 כְּנִיסָה לַכִּתָּה</button>`;
+  const meD = curId===myId ? S : allClasses[myId];
+  let rows = `<div class="trow"><div class="tinfo"><div class="tname">אַתְּ <span class="pill me">מְנַהֶלֶת</span></div>
+    <div class="muted">${stats(meD)}</div></div><div class="tact">${openBtn(myId)}</div></div>`;
+  emails.forEach(em=>{
+    const id=byEmail[em], d=id?(id===curId?S:allClasses[id]):null, on=teachers[em].active!==false;
+    rows += `<div class="trow ${on?'':'isblocked'}"><div class="tinfo">
+      <div class="tname">${esc((d&&d.teacherName)||'מוֹרָה')} ${on?'<span class="pill ok">פְּעִילָה</span>':'<span class="pill bad">חֲסוּמָה</span>'}</div>
+      <div class="muted"><span dir="ltr">${esc(em)}</span> · ${stats(d)}</div></div>
+      <div class="tact">${openBtn(id)}
+        <button class="btn ${on?'':'good'}" data-fbblock="${esc(em)}">${on?'🚫 חֲסִימָה':'✅ בִּטּוּל חֲסִימָה'}</button>
+        <button class="btn danger" data-fbdel="${esc(em)}">🗑️ הֲסָרָה</button></div></div>`;
+  });
+  const orphans = Object.keys(allClasses).filter(id=>id!==myId && !(allClasses[id].email && teachers[allClasses[id].email]));
+  orphans.forEach(id=>{ const d=allClasses[id];
+    rows += `<div class="trow isblocked"><div class="tinfo"><div class="tname">${esc(d.teacherName||'מוֹרָה')} <span class="pill bad">בְּלִי גִּישָׁה</span></div>
+      <div class="muted">${d.email?`<span dir="ltr">${esc(d.email)}</span> · `:''}${stats(d)}</div></div>
+      <div class="tact">${openBtn(id)}<button class="btn danger" data-delclass="${esc(id)}">🗑️ מְחִיקַת הַכִּתָּה</button></div></div>`; });
+  return `<div class="howto">
+      <h3>➕ הוֹסָפַת מוֹרָה</h3>
+      <div class="addrow"><input class="inp" id="fbAddMail" type="email" dir="ltr" placeholder="name@gmail.com" autocomplete="off">
+        <button class="btn primary" id="fbAddBtn">➕ הוֹסָפָה</button></div>
+      <ol>
+        <li>כּוֹתְבִים כָּאן אֶת כְּתֹבֶת הַ-Gmail שֶׁל הַמּוֹרָה וְלוֹחֲצִים „הוֹסָפָה".</li>
+        <li>שׁוֹלְחִים לָהּ אֶת הַקִּשּׁוּר לָאֲתָר.</li>
+        <li>הִיא מִתְחַבֶּרֶת עִם אוֹתוֹ מַיְל, מְגַדֶּרֶת אֶת הַכִּתָּה שֶׁלָּהּ, וּמוֹפִיעָה כָּאן.</li>
+      </ol>
+      <div class="muted">כָּל מוֹרָה רוֹאָה וּמְשַׁנָּה רַק אֶת הַכִּתָּה שֶׁלָּהּ. מוֹרָה חֲסוּמָה אוֹ מוּסֶרֶת לֹא יְכוֹלָה לְהִכָּנֵס יוֹתֵר.</div>
+    </div>
+    <h3>👩‍🏫 הַמּוֹרוֹת (${emails.length+1})</h3>
+    <div class="tlist">${rows}${emails.length?'':'<div class="muted" style="font-size:18px;padding:10px 4px">עֲדַיִן לֹא הוֹסַפְתְּ מוֹרוֹת.</div>'}</div>`;
+}
+let fbBusy=false;
+async function fbAddTeacher(){
+  const inp=$('fbAddMail'), em=inp.value.trim().toLowerCase();
+  if(!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(em)){ inp.style.borderColor='#ef4444'; inp.focus(); toast('צָרִיךְ לִכְתֹּב כְּתֹבֶת מַיְל מְלֵאָה', false); return; }
+  if(em===myEmail){ toast('זֶה הַמַּיְל שֶׁלָּךְ 🙂', false); return; }
+  if(fbBusy) return; fbBusy=true;
+  try{ await DB.doc('teachers/'+em).set({active:true, addedAt:Date.now()}); toast('הַמּוֹרָה נוֹסְפָה ✅ עַכְשָׁו אֶפְשָׁר לִשְׁלֹחַ לָהּ אֶת הַקִּשּׁוּר', false); }
+  catch(e){ toast('לֹא הִצְלַחְנוּ לְהוֹסִיף. נַסִּי שׁוּב', false); }
+  fbBusy=false;
+}
+async function fbToggle(em){
+  if(fbBusy || !teachers[em]) return; fbBusy=true;
+  const on=teachers[em].active!==false;
+  try{ await DB.doc('teachers/'+em).set(Object.assign({}, teachers[em], {active:!on})); toast(on?'הַמּוֹרָה נֶחְסְמָה 🚫':'הַחֲסִימָה בֻּטְּלָה ✅', false); }
+  catch(e){ toast('לֹא הִצְלַחְנוּ לְעַדְכֵּן. נַסִּי שׁוּב', false); }
+  fbBusy=false;
+}
+async function fbRemove(em){
+  const id=Object.keys(allClasses).find(k=>allClasses[k].email===em);
+  const msg = id ? `לְהָסִיר אֶת <span dir="ltr">${esc(em)}</span>?<br><span class="muted" style="font-size:18px">גַּם הַכִּתָּה שֶׁלָּהּ וְכָל הַנְּקֻדּוֹת יִמָּחֲקוּ</span>` : `לְהָסִיר אֶת <span dir="ltr">${esc(em)}</span>?`;
+  if(!await confirmBox(msg,'🗑️ כֵּן, לְהָסִיר')) return;
+  try{
+    if(id && curId===id) await openClass(myId);
+    await DB.doc('teachers/'+em).delete();
+    if(id) await DB.doc('classes/'+id).delete();
+    toast('הַמּוֹרָה הוּסְרָה', false);
+  }catch(e){ toast('לֹא הִצְלַחְנוּ לְהָסִיר. נַסִּי שׁוּב', false); }
 }
 let blockWriting=false;
 async function setBlocked(id, val){
