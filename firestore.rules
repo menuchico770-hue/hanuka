@@ -27,6 +27,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Join requests: a signed-in person asks for access with her own e-mail.
+    match /requests/{email} {
+      allow read: if isAdmin() || (signedIn() && email == myEmail());
+      allow create, update: if signedIn() && request.auth.token.email_verified == true
+        && email == myEmail()
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow delete: if isAdmin() || (signedIn() && email == myEmail());
+    }
+
     // One class per teacher, stored under her own user id.
     match /classes/{uid} {
       allow read, write: if isAdmin() || (isTeacher() && uid == request.auth.uid);
